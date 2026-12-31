@@ -95,7 +95,7 @@ const T = {
   'Parando…': ['Stopping…', 'Deteniendo…'],
   'Conhecendo o app…': ['Exploring the app…', 'Conociendo la app…'],
   'Escrevendo e desenhando…': ['Writing and drawing…', 'Escribiendo y dibujando…'],
-  'Escolha as telas pelo iPhone aberto ou por fotos, ajuste o visual e escreva os textos — tudo funciona sem IA. Se preferir, clique em Gerar automaticamente para a IA fazer por você.': ['Choose screens from the open iPhone or from photos, adjust the look and write the text — everything works without AI. If you prefer, click Generate automatically to have AI do it for you.', 'Elige las pantallas desde el iPhone abierto o desde fotos, ajusta el aspecto y escribe los textos: todo funciona sin IA. Si prefieres, pulsa Generar automáticamente para que la IA lo haga por ti.'],
+  'Escolha as telas pelo iPhone aberto ou por fotos, ajuste o visual e escreva os textos. Tudo funciona sem IA. Se preferir, clique em Gerar automaticamente para a IA fazer por você.': ['Choose screens from the open iPhone or from photos, adjust the look and write the text. Everything works without AI. If you prefer, click Generate automatically to have AI do it for you.', 'Elige las pantallas desde el iPhone abierto o desde fotos, ajusta el aspecto y escribe los textos. Todo funciona sin IA. Si prefieres, pulsa Generar automáticamente para que la IA lo haga por ti.'],
   'Imagens da App Store': ['App Store images', 'Imágenes de la App Store'],
   'Telas do app': ['App screens', 'Pantallas de la app'],
   'Usar a tela de agora': ['Use the current screen', 'Usar la pantalla actual'],

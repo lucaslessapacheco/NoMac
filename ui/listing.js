@@ -54,35 +54,19 @@ export function createListing({ api, tr, el, box, lang: appLang, helper, live, s
   const $ = (s) => box.querySelector(s); let shots = [], look = 'cima', bg = 'radial', frame = 'escuro', font = 'inter', ink = 'auto', zoom = -1, colors = ['#1f4fd8', '#7b5cff'], lang = 'pt', busy = null, said = null, owner = null, timer, serial = 0, art = null, svg = '', halt = false, drawn = null;
   let words = {}; const now = () => (words[lang] ??= { shots: {}, name: '', subtitle: '', promo: '', keywords: '', description: '' });
   const of = (s) => (now().shots[s.id] ??= { title: '', text: '' });
-  const draftKey = () => (owner ? `nomac.listing:${owner}` : '');
-  const saveDraft = () => {
-    const key = draftKey(); if (!key) return;
-    try {
-      const texts = {};
-      for (const [l, w] of Object.entries(words)) texts[l] = Object.fromEntries(Object.keys(FIELD).map((k) => [k, w[k] ?? '']));
-      localStorage.setItem(key, JSON.stringify({ look, bg, frame, font, ink, colors, texts }));
-    } catch {}
-  };
-  const loadDraft = (dir) => {
-    try {
-      const raw = JSON.parse(localStorage.getItem(`nomac.listing:${dir}`) ?? 'null');
-      if (!raw || typeof raw !== 'object') return;
-      if (raw.look in LOOK) look = raw.look;
-      if (raw.bg in BGS) bg = raw.bg;
-      if (raw.frame in FRAMES) frame = raw.frame;
-      if (raw.font in FONTS) font = raw.font;
-      if (raw.ink in INKS) ink = raw.ink;
-      if (Array.isArray(raw.colors) && raw.colors.length === 2 && raw.colors.every((c) => /^#[0-9a-f]{6}$/i.test(c))) colors = raw.colors;
-      if (raw.texts && typeof raw.texts === 'object') {
-        for (const l of LANGS) {
-          const w = raw.texts[l]; if (!w || typeof w !== 'object') continue;
-          words[l] = { shots: {}, ...Object.fromEntries(Object.keys(FIELD).map((k) => [k, typeof w[k] === 'string' ? w[k] : ''])) };
-        }
-      }
-    } catch {}
+  // O rascunho fica com o NoMac: o endereço desta janela muda a cada abertura, e o que o navegador guarda não volta.
+  let saving = null;
+  const sendDraft = () => { if (!saving) return; const { dir } = saving; clearTimeout(saving.timer); saving = null; const texts = Object.fromEntries(Object.entries(words).map(([l, w]) => [l, Object.fromEntries(Object.keys(FIELD).map((k) => [k, w[k] ?? '']))])); return api('listing/draft', { dir, draft: { look, bg, frame, font, ink, colors, art: svg, drawn, texts } }).catch(() => {}); };
+  const saveDraft = () => { if (!owner) return; clearTimeout(saving?.timer); saving = { dir: owner, timer: setTimeout(sendDraft, 400) }; };
+  const loadDraft = async (dir) => {
+    const d = (await api('listing/draft', { dir }).catch(() => null))?.draft; if (!d) return;
+    if (d.look in LOOK) look = d.look; if (d.bg in BGS) bg = d.bg; if (d.frame in FRAMES) frame = d.frame; if (d.font in FONTS) font = d.font; if (d.ink in INKS) ink = d.ink; if (d.colors) colors = d.colors;
+    for (const l of LANGS) if (d.texts?.[l]) words[l] = { shots: {}, ...d.texts[l] };
+    drawn = d.drawn ?? null; svg = d.art ?? ''; art = await drawing();
   };
   const go = (fn) => async (e) => { e?.preventDefault?.(); if (busy) return; said = null; try { await fn(); } catch (x) { said = { text: x.message, bad: true }; } busy = null; draw(); };
   const read = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => i.decode().then(() => ok(i), () => ok(i)); i.onerror = () => no(new Error('Não foi possível ler uma das telas.')); i.src = src; });
+  const drawing = async () => (svg ? await read(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`).catch(() => null) : null);
   async function add(src) { if (shots.length >= 10) throw new Error('A App Store aceita até 10 imagens.'); shots.push({ id: ++serial, img: await read(src) }); }
   async function addFiles(list) {
     const valid = [...list].filter((f) => /^image\/(png|jpeg)$/.test(f.type));
@@ -154,7 +138,7 @@ export function createListing({ api, tr, el, box, lang: appLang, helper, live, s
     else if (e.key === 'ArrowLeft') { e.preventDefault(); showZoom(zoom - 1); }
     else if (e.key === 'ArrowRight') { e.preventDefault(); showZoom(zoom + 1); }
   });
-  box.addEventListener('close', closeZoom);
+  box.addEventListener('close', () => { closeZoom(); sendDraft(); });
   const tell = (text) => { said = { text }; draw(); }, sleep = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
   // Quanto duas telas diferem, de 0 a 1, sem contar a barra de cima, onde o relógio muda sozinho.
   const tiny = ({ img }) => { const c = document.createElement('canvas'); c.width = 24; c.height = 48; const p = c.getContext('2d', { willReadFrequently: true }); p.drawImage(img, 0, img.height * 0.07, img.width, img.height * 0.93, 0, 0, 24, 48); return p.getImageData(0, 0, 24, 48).data; };
@@ -170,11 +154,11 @@ export function createListing({ api, tr, el, box, lang: appLang, helper, live, s
   }
   const make = (asked) => { const h = helper(); if (!h) return accounts(); return go(async () => {
     busy = 'ia'; halt = false; draw(); if (!shots.length) { await walk(h.id); shots = shots.filter((s, i) => shots.slice(0, i).every((o) => differ(o, s) > 0.04)); } if (halt) { said = { text: 'Parado.' }; return; }
-    tell('Escrevendo e desenhando…'); const mine = [...shots], l = lang, t = now(), wish = asked ? $('.nota').value : '', before = t.name && wish ? { shots: mine.map(of), look, colors, art: svg, ...Object.fromEntries(Object.keys(FIELD).map((k) => [k, t[k]])) } : null, fresh = !Object.values(words).some((w) => w.name);
+    tell('Escrevendo e desenhando…'); const mine = [...shots], l = lang, t = now(), wish = asked ? $('.nota').value : '', before = t.name && wish ? { shots: mine.map(of), look, colors, art: svg, ...Object.fromEntries(Object.keys(FIELD).map((k) => [k, t[k]])) } : null;
     const r = await api('listing/write', { who: h.id, lang: l, note: wish, before, shots: mine.map(small) }); if (halt) { said = { text: 'Parado.' }; return; }
     mine.forEach((s, i) => { words[l].shots[s.id] = r.shots[i]; }); for (const k of Object.keys(FIELD)) words[l][k] = r[k];
-    // outro idioma usa o mesmo visual; só um pedido, ou a primeira vez, muda
-    if (fresh || wish || l === drawn) { drawn = l; if (r.colors.length === 2) colors = r.colors; if (r.look) look = r.look; svg = r.art; art = svg ? await read(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`).catch(() => null) : null; }
+    // outro idioma usa o mesmo visual; só um pedido, ou o primeiro desenho da IA, muda
+    if (!drawn || wish || l === drawn) { drawn = l; if (r.colors.length === 2) colors = r.colors; if (r.look) look = r.look; svg = r.art; art = await drawing(); }
     saveDraft(); said = { text: 'Pronto. Confira e mude o que quiser.' };
   })(); };
   $('.auto').onclick = () => make(false); $('.pedir').onclick = () => make(true); $('.nota').oninput = () => { $('.pedir').disabled = !!busy || !helper() || !$('.nota').value.trim() || (!shots.length && !live()); };
@@ -185,5 +169,5 @@ export function createListing({ api, tr, el, box, lang: appLang, helper, live, s
     await api('listing/text', { lang, at, text: Object.entries(FIELD).map(([k, name]) => `${tr(name)}\n${t[k]}`).join('\n\n') }); said = { text: 'Salvo em Imagens, na pasta NoMac.' };
   });
   $('.fechar').onclick = () => box.close();
-  return { draw: () => { if (box.open && !busy && !box.contains(document.activeElement?.closest('textarea,input'))) draw(); }, open(dir) { if (dir !== owner) { owner = dir; shots = []; words = {}; said = art = drawn = null; svg = ''; lang = appLang(); look = 'cima'; bg = 'radial'; frame = 'escuro'; font = 'inter'; ink = 'auto'; colors = ['#1f4fd8', '#7b5cff']; loadDraft(dir); } closeZoom(); box.showModal(); draw(); } };
+  return { draw: () => { if (box.open && !busy && !box.contains(document.activeElement?.closest('textarea,input'))) draw(); }, async open(dir) { if (dir !== owner) { await sendDraft(); owner = dir; shots = []; words = {}; said = art = drawn = null; svg = ''; lang = appLang(); look = 'cima'; bg = 'radial'; frame = 'escuro'; font = 'inter'; ink = 'auto'; colors = ['#1f4fd8', '#7b5cff']; await loadDraft(dir); if (owner !== dir) return; } closeZoom(); if (!box.open) box.showModal(); draw(); } };
 }

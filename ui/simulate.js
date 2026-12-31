@@ -2,10 +2,10 @@
 const $ = (id) => document.getElementById(id);
 const SCALE = [82, 88, 94, 100, 112, 124, 135, 165, 194, 235, 276, 312];      // corpo do texto do iOS: 14 a 53 pontos, com 17 no padrão
 export function createSimulator({ api, tr, el, attempt, state, openFile, showPanel, askAssistant }) {
-  const box = $('simular'), keep = JSON.parse(localStorage.getItem('simular') ?? '{}'); let letters = [], hand = null, places = [], camera = null, crashes = [], open = null, seen = null, version = 0;
+  const box = $('simular'), keep = {}; let saving, letters = [], hand = null, places = [], camera = null, crashes = [], open = null, seen = null, version = 0;
   const say = (text, bad) => { const p = $('sim-estado'); p.textContent = text; p.className = bad ? 'erro' : ''; };
   const act = (fn, ok) => async (e) => { e?.preventDefault(); try { await fn(e); say(ok ? tr(ok) : ''); } catch (x) { say(tr(x.message), true); } };
-  const field = (id, label, more = {}) => { const l = el('label', '', tr(label)), i = Object.assign(el(more.rows ? 'textarea' : 'input'), { id: `sim-${id}`, spellcheck: false, value: keep[id] ?? '', ...more }); i.oninput = () => { keep[id] = i.value; localStorage.setItem('simular', JSON.stringify(keep)); }; l.append(i); return l; };
+  const field = (id, label, more = {}) => { const l = el('label', '', tr(label)), i = Object.assign(el(more.rows ? 'textarea' : 'input'), { id: `sim-${id}`, spellcheck: false, value: keep[id] ?? '', ...more }); i.oninput = () => { keep[id] = i.value; clearTimeout(saving); saving = setTimeout(() => api('sim/fields', keep).catch(() => {}), 400); }; l.append(i); return l; };
   const part = (title, ...items) => { const f = el('form'); f.append(el('h3', '', tr(title)), ...items); return f; };
   const button = (text, main) => { const b = el('button', main ? 'primario' : '', tr(text)); return b; };
   const v = (id) => $(`sim-${id}`).value;
@@ -48,7 +48,7 @@ export function createSimulator({ api, tr, el, attempt, state, openFile, showPan
     other.append(acts, el('p', 'fraco', tr('Dois dedos na tela: segure Alt e arraste, ou use Ctrl com a roda do mouse.'))); const p = el('p'); p.id = 'sim-estado'; p.setAttribute('role', 'status'); box.replaceChildren(net, read, push, link, loc, move, cam, other, p);
   }
   $('abrir-simular').onclick = attempt(async () => {
-    const r = await api('sim'); places = r.places; letters = r.letters; hand = r.posicao; camera = r.camera; build(); place(r.place, r.move); box.showPopover();
+    const r = await api('sim'); Object.assign(keep, { ...r.fields, ...keep }); places = r.places; letters = r.letters; hand = r.posicao; camera = r.camera; build(); place(r.place, r.move); box.showPopover();
     const a = $('palco').getBoundingClientRect(), b = box.getBoundingClientRect(); box.style.left = `${Math.max(8, a.left - b.width - 8)}px`; box.style.top = `${Math.max(8, Math.min(a.top, innerHeight - b.height - 12))}px`; $('sim-titulo').focus();
   });
 

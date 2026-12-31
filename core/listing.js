@@ -48,4 +48,11 @@ export async function write({ who, lang, shots, note, before, project, ...more }
   const out = await once({ who, images, wait: 240000, ...more, prompt: `${PROMPT(images.length, lang)}\n\nApp: ${project.name}\n${wish ? `Pedido da pessoa, que vale mais que as sugestões acima: ${wish}\n` : ''}${old ? `Como está agora. Mude só o que o pedido pede e repita o resto igual: ${old}\n` : ''}\nCódigo:\n${await sample(project.dir)}` });
   return check(object(out), images.length);
 }
+// O rascunho de cada projeto: o visual e os textos da loja, sem as fotos. Guarda os 12 últimos.
+export function draft(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {}, key = (v) => (/^\w{1,20}$/.test(v ?? '') ? v : undefined), texts = {};
+  for (const l of Object.keys(TONGUE)) if (r.texts?.[l]) texts[l] = Object.fromEntries(Object.keys(LIMITS).map((k) => [k, String(r.texts[l][k] ?? '').slice(0, LIMITS[k] * 2)]));
+  return { look: key(r.look), bg: key(r.bg), frame: key(r.frame), font: key(r.font), ink: key(r.ink), colors: Array.isArray(r.colors) && r.colors.length === 2 && r.colors.every((c) => HEX.test(c)) ? r.colors : undefined, art: art(r.art), drawn: TONGUE[r.drawn] ? r.drawn : null, texts };
+}
+export const keep = (all, dir, raw) => Object.fromEntries([[dir, draft(raw)], ...Object.entries(all ?? {}).filter(([d]) => d !== dir)].slice(0, 12));
 export const folder = (base, dir, lang, at) => { if (!TONGUE[lang] || !/^\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d$/.test(at ?? '')) throw new Error('Não foi possível salvar as imagens.'); return path.join(base, path.basename(dir), `App Store ${lang} ${at}`); };

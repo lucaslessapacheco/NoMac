@@ -21,6 +21,7 @@ import * as files from '../core/files.js';
 import * as xcode from '../core/xcode.js';
 import { aliasesOf, relink } from '../core/imports.js';
 import { createServer } from '../server.js';
+import { createStore } from '../core/store.js';
 import { Assist, argsFor, parse } from '../core/assist.js';
 import { Ide, messageReader } from '../core/ide.js';
 import { EventEmitter } from 'node:events';
@@ -305,6 +306,21 @@ test('servidor recusa quem não tem a chave ou vem de outro host', async (t) => 
   assert.equal(await get({ 'x-token': token }), 200);
   assert.equal(await get({ 'x-token': token }, 'GET', '/..%2fpackage.json'), 404);
   assert.equal(await get({ 'x-token': token }, 'POST', '/api/run', '{"device":"--mal"}'), 400);
+});
+
+test('rascunho das imagens da loja e campos do Simular voltam depois de fechar o NoMac', async (t) => {
+  const folder = await mkdtemp(path.join(os.tmpdir(), 'nomac-')), file = path.join(folder, 'nomac.json'), engine = createIsim(fake(() => ({ code: 1 })).run); t.after(() => rm(folder, { recursive: true, force: true }));
+  // cada abertura é outro servidor, em outra porta, com o mesmo arquivo
+  const call = async (p, body) => { const { server, token } = createServer({ session: new Session(engine), engine, store: createStore(file), shell: {} }); await new Promise((r) => { server.listen(0, '127.0.0.1', r); }); try { const r = await fetch(`http://127.0.0.1:${server.address().port}/api/${p}`, { method: body ? 'POST' : 'GET', headers: { 'x-token': token }, body: body && JSON.stringify(body) }); return { status: r.status, ...await r.json() }; } finally { server.closeAllConnections(); server.close(); } };
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>';
+  assert.equal((await call('listing/draft', { dir: 'C:/a' })).draft, null);
+  await call('listing/draft', { dir: 'C:/a', draft: { look: 'baixo', bg: 'linear', frame: 'claro', colors: ['#112233', '#445566'], art: svg, drawn: 'en', texts: { en: { name: 'Coffee', extra: 'x' }, xx: { name: 'não' } } } });
+  await call('listing/draft', { dir: 'C:/b', draft: { colors: ['red', '#445566'], art: '<svg><script>1</script></svg>', drawn: 'xx' } });
+  const a = (await call('listing/draft', { dir: 'C:/a' })).draft, b = (await call('listing/draft', { dir: 'C:/b' })).draft;
+  assert.deepEqual([a.look, a.bg, a.frame, a.colors, a.art, a.drawn, Object.keys(a.texts), a.texts.en.name, a.texts.en.extra], ['baixo', 'linear', 'claro', ['#112233', '#445566'], svg, 'en', ['en'], 'Coffee', undefined]);
+  assert.deepEqual([b.colors, b.art, b.drawn, b.texts], [undefined, '', null, {}]);
+  assert.equal((await call('listing/draft', {})).status, 400);
+  await call('sim/fields', { titulo: 'Oi' }); assert.equal((await call('sim')).fields.titulo, 'Oi');
 });
 
 test('processo real: junta linhas e informa programa ausente', async () => {

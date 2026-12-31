@@ -263,8 +263,9 @@ export function createServer({ session, engine, store, shell, assist = new Assis
     'POST git/pull': async () => { await git.pull(dir()); return {}; },
     'POST git/push': async () => { await git.push(dir()); return {}; },
     'POST git/remote': async ({ url }) => { await git.remote(dir(), url); return {}; },
-    'GET sim': async () => ({ places: LUGARES, letters: LETRAS, posicao: session.posicao ?? null, camera: store.get?.('camera') ?? null, ...sim.view, crashes: (await engine.crashes('lista').catch(() => [])).map((c) => ({ ...c, texto: c.texto || session.reasons?.[c.arquivo] || '' })) }),
+    'GET sim': async () => ({ places: LUGARES, letters: LETRAS, posicao: session.posicao ?? null, camera: store.get?.('camera') ?? null, fields: store.get?.('simular') ?? {}, ...sim.view, crashes: (await engine.crashes('lista').catch(() => [])).map((c) => ({ ...c, texto: c.texto || session.reasons?.[c.arquivo] || '' })) }),
     'POST sim/push': async (b) => { await sim.push(b); return {}; },
+    'POST sim/fields': (b) => { store.put?.('simular', Object.fromEntries(Object.entries(b).slice(0, 40).map(([k, v]) => [k, String(v ?? '').slice(0, 5000)]))); return {}; },
     'POST sim/link': async ({ url }) => { await sim.link(url); return {}; },
     'POST sim/action': async ({ what }) => { await sim.action(what); return {}; },
     'POST sim/adjust': async (b) => sim.adjust(b),
@@ -300,6 +301,7 @@ export function createServer({ session, engine, store, shell, assist = new Assis
     },
     // Página da App Store: textos da IA, imagens e ficha. Cada vez que salva é uma pasta nova.
     'POST listing/write': ({ who, lang, shots, note, before }) => listing.write({ who, lang, shots, note, before, project: own() }),
+    'POST listing/draft': ({ dir: of, draft }) => { if (typeof of !== 'string' || !of || of.length > 1000) throw new Error('Projeto desconhecido.'); if (draft) store.put?.('fichas', listing.keep(store.get?.('fichas'), of, draft)); return { draft: draft ? null : store.get?.('fichas')?.[of] ?? null }; },
     'POST listing/next': ({ who, shots }) => listing.next({ who, shots }),
     'POST listing/image': async ({ lang, at, i, png }) => {
       const to = listing.folder(shell.photos(), dir(), lang, at), b = Buffer.from(String(png ?? ''), 'base64'); if (b.toString('latin1', 1, 4) !== 'PNG' || !Number.isInteger(i) || i < 1 || i > 10) throw new Error('Não foi possível salvar as imagens.');

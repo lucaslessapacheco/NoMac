@@ -1,6 +1,6 @@
 {
   "name": "nomac",
-  "version": "0.18.1",
+  "version": "0.19.0",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "Create iPhone apps on Windows and Linux",
