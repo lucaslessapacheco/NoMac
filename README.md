@@ -6,10 +6,10 @@
 
 **Create, build and test iPhone apps on Windows and Linux, without a Mac.**
 
-[![Download for Windows](https://img.shields.io/badge/Download-Windows_11-0078D4?style=for-the-badge)](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.18.1-setup.exe)
-[![Download for Linux](https://img.shields.io/badge/Download-Linux_beta-E95420?style=for-the-badge)](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.18.1-linux.deb)
+[![Download for Windows](https://img.shields.io/badge/Download-Windows_11-0078D4?style=for-the-badge)](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.19.0-setup.exe)
+[![Download for Linux](https://img.shields.io/badge/Download-Linux_beta-E95420?style=for-the-badge)](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.19.0-linux.deb)
 [![Downloads](https://img.shields.io/github/downloads/lucaslessapacheco/NoMac/total?style=for-the-badge&label=Downloads&color=8957e5)](https://github.com/lucaslessapacheco/NoMac/releases)
-[![Version 0.18.1](https://img.shields.io/badge/Version-0.18.1-2ea44f?style=for-the-badge)](#download)
+[![Version 0.19.0](https://img.shields.io/badge/Version-0.19.0-2ea44f?style=for-the-badge)](#download)
 [![License GPL 3.0](https://img.shields.io/badge/License-GPL_3.0-blue?style=for-the-badge)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/lucaslessapacheco)
 
@@ -59,7 +59,7 @@ NoMac opens **Xcode (Swift)**, **Flutter**, **Expo** and **React Native** projec
 
 ## Download
 
-**[NoMac 0.18.1 for Windows](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.18.1-setup.exe)** (117 MB)
+**[NoMac 0.19.0 for Windows](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.19.0-setup.exe)** (117 MB)
 
 It is not code-signed yet, so Windows may show a warning. The app downloads everything else.
 
@@ -71,9 +71,9 @@ You need Windows 11, 8 GB of memory and 20 GB of free disk space. NoMac creates 
 
 ### Linux (beta)
 
-**[NoMac 0.18.1 for Linux](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.18.1-linux.deb)** (103 MB, `.deb`)
+**[NoMac 0.19.0 for Linux](https://github.com/lucaslessapacheco/NoMac/releases/latest/download/NoMac-0.19.0-linux.deb)** (103 MB, `.deb`)
 
-1. In the folder of the download, run `sudo apt install ./NoMac-0.18.1-linux.deb`.
+1. In the folder of the download, run `sudo apt install ./NoMac-0.19.0-linux.deb`.
 2. Open NoMac from the applications menu, or type `nomac` in the terminal, and click **Install everything**.
 3. Create or open an app and click **Run**.
 
